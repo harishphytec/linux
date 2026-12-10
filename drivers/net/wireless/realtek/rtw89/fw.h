@@ -120,6 +120,7 @@ struct rtw89_h2creg_sch_tx_en {
 #define RTW89_H2CREG_HDR_LEN 2
 #define RTW89_C2H_TIMEOUT 1000000
 #define RTW89_C2H_TIMEOUT_USB 4000
+#define RTW89_LPS_C2H_SER_TIMEOUT 5000
 
 struct rtw89_mac_c2h_info {
 	u8 id;

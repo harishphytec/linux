@@ -16,13 +16,21 @@
 
 static int rtw89_fw_receive_lps_h2c_check(struct rtw89_dev *rtwdev, u8 macid)
 {
-	struct rtw89_mac_c2h_info c2h_info = {.timeout = 5000};
+	struct rtw89_mac_c2h_info c2h_info = {};
 	u16 c2hreg_macid;
 	u32 c2hreg_ret;
 	int ret;
 
 	if (!RTW89_CHK_FW_FEATURE(LPS_DACK_BY_C2H_REG, &rtwdev->fw))
 		return 0;
+
+	/* Only shorten the wait while SER is recovering a crashed firmware.
+	 * In normal operation some chips (e.g. RTL8852CE) need longer than
+	 * 5 ms to ack PS leave; a short timeout there is a false failure
+	 * that escalates to SER and a hardware restart.
+	 */
+	if (test_bit(RTW89_FLAG_SER_HANDLING, rtwdev->flags))
+		c2h_info.timeout = RTW89_LPS_C2H_SER_TIMEOUT;
 
 	c2h_info.id = RTW89_FWCMD_C2HREG_FUNC_PS_LEAVE_ACK;
 	ret = rtw89_fw_msg_reg(rtwdev, NULL, &c2h_info);
