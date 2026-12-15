@@ -24,13 +24,14 @@ static int rtw89_fw_receive_lps_h2c_check(struct rtw89_dev *rtwdev, u8 macid)
 	if (!RTW89_CHK_FW_FEATURE(LPS_DACK_BY_C2H_REG, &rtwdev->fw))
 		return 0;
 
-	/* Only shorten the wait while SER is recovering a crashed firmware.
-	 * In normal operation some chips (e.g. RTL8852CE) need longer than
-	 * 5 ms to ack PS leave; a short timeout there is a false failure
-	 * that escalates to SER and a hardware restart.
+	/*
+	 * Keep the short timeout for USB and during SER recovery.
+	 * Normal PCIe operation needs a longer timeout because some
+	 * chips (e.g. RTL8852CE) can take more than 5 ms to ack PS leave.
 	 */
-	if (test_bit(RTW89_FLAG_SER_HANDLING, rtwdev->flags))
-		c2h_info.timeout = RTW89_LPS_C2H_SER_TIMEOUT;
+	if (rtwdev->hci.type == RTW89_HCI_TYPE_USB ||
+	    test_bit(RTW89_FLAG_SER_HANDLING, rtwdev->flags))
+		c2h_info.timeout = RTW89_LPS_C2H_SHORT_TIMEOUT;
 
 	c2h_info.id = RTW89_FWCMD_C2HREG_FUNC_PS_LEAVE_ACK;
 	ret = rtw89_fw_msg_reg(rtwdev, NULL, &c2h_info);
